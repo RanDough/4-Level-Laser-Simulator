@@ -1,5 +1,5 @@
 import matplotlib.pyplot as plt
-from matplotlib.widgets import Slider, Button, RadioButtons
+from matplotlib.widgets import Slider, Button, RadioButtons, TextBox
 import numpy as np
 from scipy.integrate import solve_ivp
 
@@ -14,7 +14,7 @@ B32 = sigma / hv  # m³/(J·s)
 k_B = 1.381e-23       # J/K
 T = 300             # K
 
-A32 = ((8 * np.pi * hv**3) / c**3) * B32
+A32 = ((8 * np.pi * h * v**3) / c**3) * B32 
 
 class LaserSimulator:
     def __init__(self):
@@ -50,29 +50,37 @@ class LaserSimulator:
         ]
         
         slider_specs = [
-            ('P (s⁻¹)', 0.1, 1000.0, 50.0, 1e7, '%.1f ×1e7'),       # 5e8 s⁻¹
-            ('γ₄₃ (s⁻¹)', 0.1, 1000.0, 5.0, 1e7, '%.1f ×1e7'),      # 5e7 s⁻¹
-            ('γ₃₂ (s⁻¹)', 0.1, 1000.0, 50.0, 1e4, '%.1f ×1e4'),      # 5e5 s⁻¹
-            ('γ₂₁ (s⁻¹)', 0.1, 1000.0, 5.0, 1e7, '%.1f ×1e7'),      # 5e7 s⁻¹
-            ('N_total (atom/m³)', 0.01, 10000.0, 1.0, 1e20, '%.2f ×1e20') # 1e20 atoms/m³
+            ('P (s⁻¹)', 0.1, 1000.0, 50.0, 1e7, '×10⁷'),       # 5e8 s⁻¹
+            ('γ₄₃ (s⁻¹)', 0.1, 1000.0, 5.0, 1e7, '×10⁷'),      # 5e7 s⁻¹
+            ('γ₃₂ (s⁻¹)', 0.1, 1000.0, 50.0, 1e4, '×10⁴'),      # 5e5 s⁻¹
+            ('γ₂₁ (s⁻¹)', 0.1, 1000.0, 5.0, 1e7, '×10⁷'),      # 5e7 s⁻¹
+            ('N_total (atom/m³)', 0.01, 10000.0, 1.0, 1e20, '×10²⁰') # 1e20 atoms/m³
         ]
         
         self.multipliers = [spec[4] for spec in slider_specs]
         self.sliders = [
-            Slider(ax=ax, label=label, valmin=min_val, valmax=max_val, valinit=init_val, valfmt=valfmt)
+            Slider(ax=ax, label=label, valmin=min_val, valmax=max_val, valinit=init_val)
             
             for ax, (label, min_val, max_val, init_val,_, valfmt) in zip(self.slider_axes,slider_specs)
         ]
         
+        self.text_boxes = []
+        for i, slider in enumerate(self.sliders):
+            y_pos = 0.25 - (i * 0.05)  # Matches each slider's vertical position
+            text_axes = plt.axes([0.91, y_pos, 0.045, 0.03])
+            tb = TextBox(text_axes, slider_specs[i][5], initial=str(slider.valinit))
+            tb.label.set_position((1.65,0.5))
+            tb.on_submit(lambda text, idx=i: self.submit_slider(text, idx))
+            self.text_boxes.append(tb)  
         
         # Add zoom slider
         self.zoom_ax = plt.axes([0.35, 0.33, 0.3, 0.01], facecolor=self.axcolor)
         self.zoom_slider = Slider(
             ax=self.zoom_ax,
-            label='Zoom (time range %)',
+            label='Zoom',
             valmin=1,
             valmax=100,
-            valinit=50,
+            valinit=75,
             valfmt='%0.0f%%'
         )
         
@@ -98,7 +106,15 @@ class LaserSimulator:
         
         # Initial update
         self.update(None)
-    
+
+    def submit_slider(self, text, idx):
+        try:
+            val = float(text)
+            val = max(self.sliders[idx].valmin, min(self.sliders[idx].valmax, val))
+            self.sliders[idx].set_val(val)
+        except ValueError:
+            pass
+        
     def reset_sliders(self, event):
         for slider in self.sliders:
             slider.reset()
@@ -109,9 +125,9 @@ class LaserSimulator:
     
     def get_params(self):
         return [slider.val * mult for slider, mult in zip(self.sliders, self.multipliers)]
-    
+
     def get_zoom_factor(self):
-        return self.zoom_slider.val / 100.0
+        return 5 ** (-4 * (1 - self.zoom_slider.val / 100.0))
     
     def update_zoom(self, event):
         zoom_factor = self.get_zoom_factor()
@@ -146,7 +162,7 @@ class LaserSimulator:
         alpha = 1 / tau
         
         t_span = (0, 0.1e-4)
-        t_eval = np.linspace(*t_span, 2000)  # Increased points for smoother zoom
+        t_eval = t_span[1] * (np.linspace(0, 1, 2000) ** 3)        
         t_us = t_eval * 1e6
         self.full_t_cavity = t_us
         
@@ -156,21 +172,21 @@ class LaserSimulator:
             dN3 = gamma43 * N4 - (B32 * (N3 - N2) * (I / c)) - gamma32 * N3 - A32 * N3
             dN2 = (B32 * (N3 - N2) * (I / c)) - gamma21 * N2 + gamma32 * N3 + A32 * N3
             dN1 = gamma21 * N2 - P * N1
-            dI = (B32 * hv * (N3 - N2) * I) - (alpha * I) + (c * hv * A32 * N3)
+            dI = (c * sigma * (N3 - N2) * I) - (alpha * I) + (c * hv * A32 * N3)
             return [dN1, dN2, dN3, dN4, dI]
         
         y0 = [N_total, 0, 0, 0, 0]
-        sol = solve_ivp(laser_system, t_span, y0, t_eval=t_eval, method='LSODA', rtol=1e-8, atol=1e-10)
+        sol = solve_ivp(laser_system, t_span, y0, t_eval=t_eval, method='LSODA',max_step=5e-10, rtol=1e-9, atol=1e-11)
         
         I = sol.y[4]
-        ratio = np.where(sol.y[1] > 0, sol.y[2] / sol.y[1], np.nan)
+        ratio = np.where(sol.y[1] > 1e-5 * N_total, sol.y[2] / sol.y[1], np.nan)        
         inversion = sol.y[2] - sol.y[1]
         
         return t_us, I, ratio, inversion
     
     def stimulated_simulation(self, P, gamma43, gamma32, gamma21, N_total):
         t_span = (0, 0.1e-4)
-        t_eval = np.linspace(*t_span, 2000)  # Increased points for smoother zoom
+        t_eval = t_span[1] * (np.linspace(0, 1, 2000) ** 3)        
         t_ns = t_eval * 1e9
         self.full_t_stim = t_ns
         
@@ -178,13 +194,13 @@ class LaserSimulator:
             N1, N2, N3, N4, I = y
             dN4 = P * N1 - gamma43 * N4
             dN3 = gamma43 * N4 - gamma32 * N3 - B32 * (N3 - N2) * (I/c)
-            dN2 = gamma32 * N3 + B32 * (N3 - N2) * I - gamma21 * N2
+            dN2 = gamma32 * N3 + B32 * (N3 - N2) * (I/c) - gamma21 * N2
             dN1 = gamma21 * N2 - P * N1
-            dI = h * v * B32 * (N3 - N2) * I
+            dI = c * sigma * (N3 - N2) * I
             return [dN1, dN2, dN3, dN4, dI]
         
         y0 = [N_total, 0, 0, 0, 1e-6]
-        sol = solve_ivp(laser_system, t_span, y0, t_eval=t_eval, method='BDF', rtol=1e-8, atol=1e-10)
+        sol = solve_ivp(laser_system, t_span, y0, t_eval=t_eval, method='LSODA', rtol=1e-6, atol=1e-8)
         
         N3 = sol.y[2]
         N2 = sol.y[1]
@@ -196,8 +212,8 @@ class LaserSimulator:
         E21 = 1.17 * 1.602e-19  # J
         gamma12 = gamma21 * np.exp(-E21/(k_B*T))
         
-        t_span = (0, 100e-3)
-        t_eval = np.linspace(*t_span, 2000)  # Increased points for smoother zoom
+        t_span = (0, 0.1e-4)
+        t_eval = t_span[1] * (np.linspace(0, 1, 2000) ** 3)        
         t_us = t_eval * 1e6
         self.full_t_relax = t_us
         
@@ -213,13 +229,17 @@ class LaserSimulator:
         sol = solve_ivp(rates, t_span, y0, t_eval=t_eval, method='BDF')
         
         N1, N2, N3, N4 = sol.y
-        ratio = np.where(N2 > 0, N3 / N2, np.nan)
+        ratio = np.where(N2 > 1e-5* N_total, N3 / N2, np.nan)
         return t_us, N1, N4, N3, N2, ratio
     
     def update(self, event):
         P, gamma43, gamma32, gamma21, N_total = self.get_params()
         sim_type = self.radio.value_selected
-        
+        for i, (slider, tb) in enumerate(zip(self.sliders, self.text_boxes)):
+            new_str = f"{slider.val:.2f}" if i == 4 else f"{slider.val:.1f}"
+            if tb.text != new_str:
+                tb.set_val(new_str)   
+                              
         self.ax1.clear()
         self.ax2.clear()
         self.ax3.clear()
@@ -250,6 +270,7 @@ class LaserSimulator:
             
             self.ax2.plot(t, N3, label="N₃ (upper laser level)", linewidth=2)
             self.ax2.plot(t, N2, label="N₂ (lower laser level)", linewidth=2)
+            self.ax2.axhline(N_total, linestyle='--', label="N Total",color='grey', alpha=0.5)
             self.ax2.set_ylabel("Population (atoms/m³)")
             self.ax2.set_title("Populations N₃ and N₂ vs. Time")
             self.ax2.legend()
