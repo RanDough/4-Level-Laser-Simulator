@@ -49,16 +49,21 @@ class LaserSimulator:
             plt.axes([0.25, 0.05, 0.65, 0.03], facecolor=self.axcolor)
         ]
         
-        self.sliders = [
-            Slider(ax=ax, label=label, valmin=min_val, valmax=max_val, valinit=init_val)
-            for ax, label, min_val, max_val, init_val in zip(
-                self.slider_axes,
-                ['P (s⁻¹)', 'γ₄₃ (s⁻¹)', 'γ₃₂ (s⁻¹)', 'γ₂₁ (s⁻¹)', 'N_total'],
-                [1e6, 1e6, 1e3, 1e6, 1e18],
-                [1e10, 1e9, 1e7, 1e9, 1e24],
-                [5e8, 5e7, 5e5, 5e7, 1e20]
-            )
+        slider_specs = [
+            ('P (s⁻¹)', 0.1, 1000.0, 50.0, 1e7, '%.1f ×1e7'),       # 5e8 s⁻¹
+            ('γ₄₃ (s⁻¹)', 0.1, 1000.0, 5.0, 1e7, '%.1f ×1e7'),      # 5e7 s⁻¹
+            ('γ₃₂ (s⁻¹)', 0.1, 1000.0, 50.0, 1e4, '%.1f ×1e4'),      # 5e5 s⁻¹
+            ('γ₂₁ (s⁻¹)', 0.1, 1000.0, 5.0, 1e7, '%.1f ×1e7'),      # 5e7 s⁻¹
+            ('N_total (atom/m³)', 0.01, 10000.0, 1.0, 1e20, '%.2f ×1e20') # 1e20 atoms/m³
         ]
+        
+        self.multipliers = [spec[4] for spec in slider_specs]
+        self.sliders = [
+            Slider(ax=ax, label=label, valmin=min_val, valmax=max_val, valinit=init_val, valfmt=valfmt)
+            
+            for ax, (label, min_val, max_val, init_val,_, valfmt) in zip(self.slider_axes,slider_specs)
+        ]
+        
         
         # Add zoom slider
         self.zoom_ax = plt.axes([0.35, 0.33, 0.3, 0.01], facecolor=self.axcolor)
@@ -67,7 +72,7 @@ class LaserSimulator:
             label='Zoom (time range %)',
             valmin=1,
             valmax=100,
-            valinit=100,
+            valinit=50,
             valfmt='%0.0f%%'
         )
         
@@ -103,7 +108,7 @@ class LaserSimulator:
         self.update_zoom(None)
     
     def get_params(self):
-        return [slider.val for slider in self.sliders]
+        return [slider.val * mult for slider, mult in zip(self.sliders, self.multipliers)]
     
     def get_zoom_factor(self):
         return self.zoom_slider.val / 100.0
@@ -121,8 +126,8 @@ class LaserSimulator:
         elif sim_type == 'Stimulated Emission' and self.full_t_stim is not None:
             full_t = self.full_t_stim
             t_range = (full_t[0], full_t[0] + (full_t[-1] - full_t[0]) * zoom_factor)
-            self.ax1.set_xlim(t_range)
             self.ax2.set_xlim(t_range)
+            self.ax3.set_xlim(t_range)
         elif sim_type == 'Without Stimulated Emission' and self.full_t_relax is not None:
             full_t = self.full_t_relax
             t_range = (full_t[0], full_t[0] + (full_t[-1] - full_t[0]) * zoom_factor)
@@ -141,7 +146,7 @@ class LaserSimulator:
         alpha = 1 / tau
         
         t_span = (0, 0.1e-4)
-        t_eval = np.linspace(*t_span, 1000)  # Increased points for smoother zoom
+        t_eval = np.linspace(*t_span, 2000)  # Increased points for smoother zoom
         t_us = t_eval * 1e6
         self.full_t_cavity = t_us
         
@@ -165,14 +170,14 @@ class LaserSimulator:
     
     def stimulated_simulation(self, P, gamma43, gamma32, gamma21, N_total):
         t_span = (0, 0.1e-4)
-        t_eval = np.linspace(*t_span, 1000)  # Increased points for smoother zoom
+        t_eval = np.linspace(*t_span, 2000)  # Increased points for smoother zoom
         t_ns = t_eval * 1e9
         self.full_t_stim = t_ns
         
         def laser_system(t, y):
             N1, N2, N3, N4, I = y
             dN4 = P * N1 - gamma43 * N4
-            dN3 = gamma43 * N4 - gamma32 * N3 - B32 * (N3 - N2) * I
+            dN3 = gamma43 * N4 - gamma32 * N3 - B32 * (N3 - N2) * (I/c)
             dN2 = gamma32 * N3 + B32 * (N3 - N2) * I - gamma21 * N2
             dN1 = gamma21 * N2 - P * N1
             dI = h * v * B32 * (N3 - N2) * I
@@ -192,7 +197,7 @@ class LaserSimulator:
         gamma12 = gamma21 * np.exp(-E21/(k_B*T))
         
         t_span = (0, 100e-3)
-        t_eval = np.linspace(*t_span, 10000)  # Increased points for smoother zoom
+        t_eval = np.linspace(*t_span, 2000)  # Increased points for smoother zoom
         t_us = t_eval * 1e6
         self.full_t_relax = t_us
         
@@ -208,8 +213,7 @@ class LaserSimulator:
         sol = solve_ivp(rates, t_span, y0, t_eval=t_eval, method='BDF')
         
         N1, N2, N3, N4 = sol.y
-        ratio = N3 / N2
-        
+        ratio = np.where(N2 > 0, N3 / N2, np.nan)
         return t_us, N1, N4, N3, N2, ratio
     
     def update(self, event):
