@@ -18,8 +18,12 @@ A32 = ((8 * np.pi * hv**3) / c**3) * B32
 
 class LaserSimulator:
     def __init__(self):
-        self.fig = plt.figure(figsize=(20, 8))
+        self.fig = plt.figure(figsize=(20, 8), facecolor='beige')
+        self.fig.suptitle("4 Level Laser Attribute Simulation", fontsize=20, fontweight="bold")
+        self.fig.text(0.80,0.95,'Made By Saran Kumar \nUniversiti Malaya 2025',fontweight="bold", style='italic')
+
         plt.subplots_adjust(left=0.1, bottom=0.4, top=0.9, hspace=0.4)
+        
         
         # Create axes for plots
         self.ax1 = plt.subplot2grid((3, 1), (0, 0))
@@ -32,11 +36,11 @@ class LaserSimulator:
         self.line3, = self.ax3.plot([], [], lw=2)
         
         # Add radio buttons for simulation type
-        self.rax = plt.axes([0.02, 0.92, 0.25, 0.07])
-        self.radio = RadioButtons(self.rax, ('Cavity', 'Stimulated Emission', 'Without Stimulated Emission'))
+        self.rax = plt.axes([0.02, 0.20, 0.17, 0.07])
+        self.radio = RadioButtons(self.rax, ('Cavity', 'Stimulated Emission', 'Without Stimulated Emission'),activecolor='red',label_props={'size':[9],'style':['italic']})
         
         # Add parameter sliders
-        self.axcolor = 'green'
+        self.axcolor = 'darkorange'
         self.slider_axes = [
             plt.axes([0.25, 0.25, 0.65, 0.03], facecolor=self.axcolor),
             plt.axes([0.25, 0.20, 0.65, 0.03], facecolor=self.axcolor),
@@ -68,10 +72,10 @@ class LaserSimulator:
         )
         
         # Add reset buttons
-        self.reset_ax = plt.axes([0.02, 0.20, 0.1, 0.04])
+        self.reset_ax = plt.axes([0.02, 0.10, 0.1, 0.04])
         self.reset_btn = Button(self.reset_ax, 'Reset Params', color=self.axcolor)
         
-        self.reset_zoom_ax = plt.axes([0.02, 0.25, 0.1, 0.04])
+        self.reset_zoom_ax = plt.axes([0.02, 0.15, 0.1, 0.04])
         self.reset_zoom_btn = Button(self.reset_zoom_ax, 'Reset Zoom', color=self.axcolor)
         
         # Store full time ranges for each simulation
@@ -240,20 +244,20 @@ class LaserSimulator:
         elif sim_type == 'Stimulated Emission':
             t, N3, N2, I = self.stimulated_simulation(P, gamma43, gamma32, gamma21, N_total)
             
-            self.ax1.plot(t, N3, label="N₃ (upper laser level)", linewidth=2)
-            self.ax1.plot(t, N2, label="N₂ (lower laser level)", linewidth=2)
-            self.ax1.set_ylabel("Population (atoms/m³)")
-            self.ax1.set_title("Populations N₃ and N₂ vs. Time")
-            self.ax1.legend()
-            self.ax1.grid(True)
-            
-            self.ax2.plot(t, I, label="Intensity I", color="darkgreen", linewidth=2)
-            self.ax2.set_xlabel("Time (ns)")
-            self.ax2.set_ylabel("Intensity (arb. units)")
-            self.ax2.set_title("Laser Intensity vs. Time (Stimulated Only)")
+            self.ax2.plot(t, N3, label="N₃ (upper laser level)", linewidth=2)
+            self.ax2.plot(t, N2, label="N₂ (lower laser level)", linewidth=2)
+            self.ax2.set_ylabel("Population (atoms/m³)")
+            self.ax2.set_title("Populations N₃ and N₂ vs. Time")
+            self.ax2.legend()
             self.ax2.grid(True)
             
-            self.ax3.axis('off')
+            self.ax3.plot(t, I, label="Intensity I", color="darkgreen", linewidth=2)
+            self.ax3.set_xlabel("Time (ns)")
+            self.ax3.set_ylabel("Intensity (arb. units)")
+            self.ax3.set_title("Laser Intensity vs. Time (Stimulated Only)")
+            self.ax3.grid(True)
+            
+            self.ax1.axis('off')
             
         elif sim_type == 'Without Stimulated Emission':
             t, N1, N4, N3, N2, ratio = self.relaxation_simulation(P, gamma43, gamma32, gamma21, N_total)
