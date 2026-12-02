@@ -187,7 +187,7 @@ class LaserSimulator:
     def stimulated_simulation(self, P, gamma43, gamma32, gamma21, N_total):
         t_span = (0, 0.1e-4)
         t_eval = t_span[1] * (np.linspace(0, 1, 2000) ** 3)        
-        t_ns = t_eval * 1e9
+        t_ns = t_eval * 1e6
         self.full_t_stim = t_ns
         
         def laser_system(t, y):
@@ -277,8 +277,8 @@ class LaserSimulator:
             self.ax2.grid(True)
             
             self.ax3.plot(t, I, label="Intensity I", color="darkgreen", linewidth=2)
-            self.ax3.set_xlabel("Time (ns)")
-            self.ax3.set_ylabel("Intensity (arb. units)")
+            self.ax3.set_xlabel("Time (µs)")
+            self.ax3.set_ylabel("Intensity (W/m²)")
             self.ax3.set_title("Laser Intensity vs. Time (Stimulated Only)")
             self.ax3.grid(True)
             
@@ -305,7 +305,7 @@ class LaserSimulator:
             self.ax3.axhline(1, linestyle='--', color='gray', label='1')
             self.ax3.set_xlabel('Time (µs)')
             self.ax3.set_ylabel('N3/N2')
-            self.ax3.set_title('Ratio N3/N2 vs Time')
+            self.ax3.set_title('Population Ratio N3/N2 vs Time')
             self.ax3.legend()
             self.ax3.grid(True)
         
