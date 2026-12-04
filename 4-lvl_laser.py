@@ -24,7 +24,7 @@ A32 = ((8 * np.pi * h * v**3) / c**3) * B32 * delta_v
 class LaserSimulator:
     def __init__(self):
         self.fig = plt.figure(figsize=(20, 8), num="Laser Dynamics Simulator", facecolor='beige')
-        self.fig.suptitle("4 Level Laser Attribute Simulation", fontsize=15, fontweight="bold")
+        self.fig.suptitle("4 Level Laser Property Simulation", fontsize=15, fontweight="bold")
         plt.subplots_adjust(left=0.1, bottom=0.4, top=0.9, hspace=0.4)
         self.fig.text(0.91,0.95,'Made By Saran Kumar \nUniversiti Malaya 2025',fontweight="bold", style='italic', size=6)
 
