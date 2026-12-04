@@ -1,46 +1,34 @@
 # 4 Level Laser Properties Simulator
 
 This was a fully interactive simulation I made for my Laser Physics class. I must say that this simulation makes learning about how the different parameters of a 4 level laser change different aspects and properties of the output intensity and populations.
+
 I made the simulation as intuitive as possible and even made some user friendly updates for future students learning about 4 level laser. You can see how a 4 Level Laser properties change when there's nothing but pumping and decay, when there's only stimulated emission and when there is a cavity.
+
+---
 
 ## Features
 
-### Adjustable Parameters
-**You can fully play with the parameters and see how the different lasers behave at certain combinations.** 
-<br>***(some combinations have very unique behaviours)***
+### Interactive Controls & UI
+* **Simulation Modes:**
+  * **Stimulated Emission:** Simulates full laser rate equations coupled to optical intensity I(t) over `10 µs`, with independent toggles for **With Cavity Loss** and **With Spontaneous Emission**.
+  * **Without Stimulated Emission:** Isolates pure optical pumping and non-radiative/radiative relaxation dynamics (`N1`–`N4`) over `10 µs` (including thermal back-population.
+* **Plot Views:** Switch dynamically between **Population** (with individual toggles for `N₁`, `N₂`, `N₃`, `N₄`), **Intensity**, **Ratio** , and **Inversion**.
+* **Automatic Steady-State Readout:** Detects when intensity, population ratio, or inversion reaches equilibrium and displays the steady-state value directly in the plot title.
+* **Precision Input & Zoom:** Adjust parameters smoothly via sliders or enter exact values into the companion text boxes. Use the **Zoom** slider (or Matplotlib's toolbar zoom box) to inspect nanosecond-scale transient spikes and relaxation ripples.
 
-- Pumping Rate, `P` 
-- Decay Constants, `γ₄₃` `γ₃₂` `γ₂₁`
-- Total Population, `N_total`
+### Adjustable Atomic Parameters
+* **Pumping Rate (`P`)** 
+* **Upper Pump-to-Metastable Decay (`γ₄₃`)**
+* **Upper Laser Level Decay (`γ₃₂`)**
+* **Lower Laser Level Drain (`γ₂₁`)**
+* **Total Active Atom Density (`N_total`)**
 
-You can adjust parameters smoothly using the sliders or type exact numbers directly into the input boxes, and use the zoom slider to inspect the early transient buildup in detail.
-  
-### Laser Cavity
-**Shows the behaviour of a laser with stimulated emissions bouncing in a cavity with `Radius` of 0.99m, `Length` of 0.10m and `Refractive Index` of 1.82.**
-<br>***(Cavity Parameters can be manually adjusted in ```def cavity_simulation```)***
-
-The Properties displayed are:
-- Intensity of Laser (`W/m²`)
-- Population Ratio (`N3/N2`)
-- Population Inversion (`N3 - N2`)
-<br> > over the course of 10µs
-
-### Stimulated Emission
-**Shows the behaviour of a laser going through only stimulated emission**
-
-The Properties displayed are:
-- Population of `N2` and `N3`
-- Intensity of Laser (`W/m²`, with only Stimulated Emission)
-<br> > over the course of 10µs
-
-### Without Stimulated Emission
-**Shows the behaviour of a laser with nothing but Pumping and decaying**
-
-The Properties displayed are:
-- Population of `N1` and `N4`
-- Population of `N2` and `N3`
-- Population Ratio `N3/N2`
-<br> > over the course of 10µs
+### Interactive Optical Cavity Controls
+When **With Cavity Loss** is enabled under **Stimulated Emission**, four cavity sliders appear to control photon lifetime and lasing threshold:
+* **Mirror Reflectivities (`R1`, `R2`)**
+* **Cavity Length (`L`)** 
+* **Refractive Index (`n`)** 
+---
 
 ## Installation
 ```bash
