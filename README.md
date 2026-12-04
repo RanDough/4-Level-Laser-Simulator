@@ -45,4 +45,8 @@ python 4-lvl_laser.py
 - numpy
 - scipy
 
+##License
+MIT License - see [LICENSE](LICENSE) file for details
+
+
 
