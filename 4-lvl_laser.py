@@ -1,3 +1,7 @@
+# 4 Level Laser Property Simulator
+# Copyright (c) 2026 Saran Kumar
+# Licensed under the MIT License. See LICENSE file in the project root.
+
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider, Button, RadioButtons, CheckButtons, TextBox
 import numpy as np
