@@ -19,7 +19,7 @@ I made the simulation as intuitive as possible and even made some user friendly 
 <p align="center"><img width="1000" alt="Screenshot 2026-12-04 at 11 45 22 PM" src="https://github.com/user-attachments/assets/4f717137-34f4-487d-91d9-3100c0e8b932" /></p>
 
 ### Adjustable Atomic Parameters
-* **Pumping Rate (`P`)** 
+* **Pumping Rate (`P`)** $P$
 * **Upper Pump-to-Metastable Decay (`γ₄₃`)**
 * **Upper Laser Level Decay (`γ₃₂`)**
 * **Lower Laser Level Drain (`γ₂₁`)**
